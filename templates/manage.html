@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Manage resources · ResourceBook{% endblock %}
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Workspace settings</p>
+      <h1>Manage resources</h1>
+      <p class="muted">Add resources, update their details, or toggle availability.</p>
+    </div>
+  </section>
+
+  <div class="manage-layout">
+    <section class="panel">
+      <p class="eyebrow">{{ "Edit resource" if editing_resource else "New resource" }}</p>
+      <h2>{{ editing_resource.name if editing_resource else "Add a resource" }}</h2>
+      <form method="post" action="{{ url_for('manage') }}" class="stacked-form">
+        {% if editing_resource %}<input type="hidden" name="resource_id" value="{{ editing_resource.id }}">{% endif %}
+        <label class="field">
+          <span>Name <b class="required-mark">*</b></span>
+          <input type="text" name="name" maxlength="120" value="{{ editing_resource.name if editing_resource else '' }}" required>
+        </label>
+        <label class="field">
+          <span>Category <b class="required-mark">*</b></span>
+          <input type="text" name="category" maxlength="80" placeholder="e.g. GPU Node" value="{{ editing_resource.category if editing_resource else '' }}" required>
+        </label>
+        <label class="field">
+          <span>Location <b class="required-mark">*</b></span>
+          <input type="text" name="location" maxlength="120" value="{{ editing_resource.location if editing_resource else '' }}" required>
+        </label>
+        <label class="field">
+          <span>Capacity <b class="required-mark">*</b></span>
+          <input type="number" name="capacity" min="1" step="1" value="{{ editing_resource.capacity if editing_resource else 1 }}" required>
+          <small class="hint">Capacity is descriptive; confirmed bookings cannot overlap.</small>
+        </label>
+        <label class="checkbox-field">
+          <input type="checkbox" name="is_active" {% if not editing_resource or editing_resource.is_active %}checked{% endif %}>
+          <span>Resource is active</span>
+        </label>
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">{{ "Save changes" if editing_resource else "Add resource" }}</button>
+          {% if editing_resource %}<a class="button button-quiet" href="{{ url_for('manage') }}">Cancel</a>{% endif %}
+        </div>
+      </form>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="section-heading compact-heading">
+        <div><p class="eyebrow">Directory</p><h2>Resources</h2></div>
+        <span class="count-pill">{{ resources|length }}</span>
+      </div>
+      {% if resources %}
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Resource</th><th>Location</th><th>Capacity</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for resource in resources %}
+                <tr>
+                  <td><strong>{{ resource.name }}</strong><small class="table-subtext">{{ resource.category }}</small></td>
+                  <td>{{ resource.location }}</td>
+                  <td>{{ resource.capacity }}</td>
+                  <td><span class="status-badge status-{{ 'active' if resource.is_active else 'inactive' }}">{{ "Active" if resource.is_active else "Inactive" }}</span></td>
+                  <td class="action-cell">
+                    <a class="button button-small button-secondary" href="{{ url_for('manage', edit=resource.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('toggle_resource', resource_id=resource.id) }}">
+                      <button class="button button-small button-quiet" type="submit">{{ "Deactivate" if resource.is_active else "Activate" }}</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="empty-inline">No resources yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

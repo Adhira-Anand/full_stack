@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.name }} · ResourceBook{% endblock %}
+{% block content %}
+  <a class="back-link" href="{{ url_for('index') }}">← All resources</a>
+  <section class="resource-heading">
+    <div>
+      <span class="category-tag">{{ resource.category }}</span>
+      <h1>{{ resource.name }}</h1>
+      <p class="muted">{{ resource.location }} <span class="dot-separator">·</span> Capacity {{ resource.capacity }}</p>
+    </div>
+    {% if resource.is_active %}
+      <span class="status-badge status-active">Active</span>
+    {% else %}
+      <span class="status-badge status-inactive">Inactive</span>
+    {% endif %}
+  </section>
+
+  <div class="detail-layout">
+    <section class="panel">
+      <div class="section-heading compact-heading">
+        <div>
+          <p class="eyebrow">Daily schedule</p>
+          <h2>Availability</h2>
+        </div>
+      </div>
+      <form class="date-picker" method="get">
+        <label class="field">
+          <span>Choose a date</span>
+          <input type="date" name="date" value="{{ selected_date.isoformat() }}">
+        </label>
+        <button class="button button-secondary" type="submit">Show day</button>
+      </form>
+      <p class="hint">Times are local to this computer. Free gaps are inferred from confirmed bookings; there are no fixed opening hours.</p>
+      {% if timeline or free_slots %}
+        <div class="availability-list">
+          {% for booking, slot_start, slot_end in timeline %}
+            <div class="availability-row availability-booked">
+              <div>
+                <span class="availability-label">Booked</span>
+                <strong>{{ slot_start.strftime("%H:%M") }}–{{ slot_end.strftime("%H:%M") }}</strong>
+                <span class="muted"> · {{ booking.booked_by }}</span>
+              </div>
+              {% if resource.is_active %}
+                <a class="button button-small button-secondary" href="{{ url_for('resource_detail', resource_id=resource.id, date=selected_date.isoformat(), wait_start=booking.start_time.strftime('%Y-%m-%dT%H:%M'), wait_end=booking.end_time.strftime('%Y-%m-%dT%H:%M'), _anchor='waitlist-form') }}">Join waitlist</a>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {% for start_time, end_time in free_slots %}
+            <div class="availability-row availability-free">
+              <div>
+                <span class="availability-label">Free</span>
+                <strong>{{ start_time.strftime("%H:%M") }}–{{ end_time.strftime("%H:%M") }}</strong>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state small-empty">
+          <p>No time remains on this day.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <aside class="panel booking-panel">
+      <p class="eyebrow">Reserve this resource</p>
+      <h2>Book a time</h2>
+      {% if resource.is_active %}
+        <form method="post" action="{{ url_for('create_booking', resource_id=resource.id) }}" class="stacked-form">
+          <label class="field">
+            <span>Your name <b class="required-mark">*</b></span>
+            <input type="text" name="booked_by" maxlength="120" autocomplete="name" required>
+          </label>
+          <label class="field">
+            <span>Contact email <small>optional</small></span>
+            <input type="email" name="contact_email" maxlength="254" autocomplete="email">
+          </label>
+          <label class="field">
+            <span>Start</span>
+            <input type="datetime-local" name="start_time" value="{{ selected_date.isoformat() }}T09:00" required>
+          </label>
+          <label class="field">
+            <span>End</span>
+            <input type="datetime-local" name="end_time" value="{{ selected_date.isoformat() }}T10:00" required>
+          </label>
+          <button class="button button-primary button-full" type="submit">Confirm booking</button>
+        </form>
+
+        <div class="divider"></div>
+        <p class="eyebrow">If your time is taken</p>
+        <h3>Join the waitlist</h3>
+        <p class="hint">Choose the interval you need. It must overlap a confirmed booking.</p>
+        <form id="waitlist-form" method="post" action="{{ url_for('create_waitlist_entry', resource_id=resource.id) }}" class="stacked-form">
+          <label class="field">
+            <span>Your name <b class="required-mark">*</b></span>
+            <input type="text" name="requested_by" maxlength="120" autocomplete="name" required>
+          </label>
+          <label class="field">
+            <span>Contact email <small>optional</small></span>
+            <input type="email" name="contact_email" maxlength="254" autocomplete="email">
+          </label>
+          <label class="field">
+            <span>Start</span>
+            <input type="datetime-local" name="start_time" value="{{ waitlist_start_value }}" required>
+          </label>
+          <label class="field">
+            <span>End</span>
+            <input type="datetime-local" name="end_time" value="{{ waitlist_end_value }}" required>
+          </label>
+          <button class="button button-secondary button-full" type="submit">Join waitlist</button>
+        </form>
+      {% else %}
+        <p class="hint">This resource is inactive and cannot accept bookings.</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

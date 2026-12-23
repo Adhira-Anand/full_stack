@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Bookings · ResourceBook{% endblock %}
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">Schedule overview</p>
+      <h1>Bookings & waitlist</h1>
+      <p class="muted">Browse reservations and manage cancellations by name.</p>
+    </div>
+  </section>
+
+  <form class="filter-bar compact-filter" method="get" action="{{ url_for('bookings') }}">
+    <label class="field search-field">
+      <span>Filter by name</span>
+      <input type="search" name="name" value="{{ name }}" placeholder="Enter a booked or requested name">
+    </label>
+    <button class="button button-primary" type="submit">Search</button>
+    {% if name %}<a class="button button-quiet" href="{{ url_for('bookings') }}">Clear</a>{% endif %}
+  </form>
+
+  <section class="panel table-panel">
+    <div class="section-heading compact-heading">
+      <div><p class="eyebrow">Reservations</p><h2>All bookings</h2></div>
+      <span class="count-pill">{{ bookings|length }}</span>
+    </div>
+    {% if bookings %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Resource</th><th>Booked by</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for booking in bookings %}
+              <tr>
+                <td><a href="{{ url_for('resource_detail', resource_id=booking.resource.id) }}">{{ booking.resource.name }}</a></td>
+                <td>{{ booking.booked_by }}{% if booking.contact_email %}<small class="table-subtext">{{ booking.contact_email }}</small>{% endif %}</td>
+                <td>{{ booking.start_time.strftime("%b %d, %Y · %H:%M") }}–{{ booking.end_time.strftime("%H:%M") }}</td>
+                <td><span class="status-badge status-{{ booking.status|lower }}">{{ booking.status|title }}</span></td>
+                <td>
+                  {% if booking.status == "CONFIRMED" %}
+                    <form method="post" action="{{ url_for('cancel_booking', booking_id=booking.id) }}" onsubmit="return confirm('Cancel this booking?');">
+                      <button class="button button-small button-danger" type="submit">Cancel</button>
+                    </form>
+                  {% else %}<span class="muted">—</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-inline">No bookings match this filter.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel table-panel section-gap">
+    <div class="section-heading compact-heading">
+      <div><p class="eyebrow">Queue</p><h2>Waitlist entries</h2></div>
+      <span class="count-pill">{{ waitlist_entries|length }}</span>
+    </div>
+    {% if waitlist_entries %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Resource</th><th>Requested by</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for entry in waitlist_entries %}
+              <tr>
+                <td><a href="{{ url_for('resource_detail', resource_id=entry.resource.id) }}">{{ entry.resource.name }}</a></td>
+                <td>{{ entry.requested_by }}{% if entry.contact_email %}<small class="table-subtext">{{ entry.contact_email }}</small>{% endif %}</td>
+                <td>{{ entry.start_time.strftime("%b %d, %Y · %H:%M") }}–{{ entry.end_time.strftime("%H:%M") }}</td>
+                <td><span class="status-badge status-{{ entry.status|lower }}">{{ entry.status|title }}</span></td>
+                <td>
+                  {% if entry.status == "WAITING" %}
+                    <form method="post" action="{{ url_for('cancel_waitlist_entry', entry_id=entry.id) }}">
+                      <button class="button button-small button-danger" type="submit">Cancel</button>
+                    </form>
+                  {% else %}<span class="muted">—</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-inline">No waitlist entries match this filter.</p>
+    {% endif %}
+  </section>
+{% endblock %}
